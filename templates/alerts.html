@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Alerts — Metricsink{% endblock %}
+{% block content %}
+<h2 class="mb-4">Alert Rules</h2>
+
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white">Add Alert Rule</div>
+    <div class="card-body">
+        <form method="post" action="/alerts/add" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Metric Name</label>
+                <input type="text" name="metric_name" class="form-control" placeholder="cpu" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Condition</label>
+                <select name="condition" class="form-select" required>
+                    <option value="gt">&gt; greater than</option>
+                    <option value="lt">&lt; less than</option>
+                    <option value="gte">&gt;= at least</option>
+                    <option value="lte">&lt;= at most</option>
+                    <option value="eq">= equals</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Threshold</label>
+                <input type="number" name="threshold" step="any" class="form-control" placeholder="90" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Window (sec)</label>
+                <input type="number" name="window_seconds" class="form-control" value="300">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Notify URL (optional)</label>
+                <input type="url" name="notify_url" class="form-control" placeholder="https://...">
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-primary">Add Rule</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if rules %}
+<h5>Rules</h5>
+<div class="table-responsive mb-4">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Metric</th>
+                <th>Condition</th>
+                <th>Threshold</th>
+                <th>Window (s)</th>
+                <th>Notify URL</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rules %}
+            <tr>
+                <td>{{ r.id }}</td>
+                <td><code>{{ r.metric_name }}</code></td>
+                <td>{{ r.condition }}</td>
+                <td>{{ r.threshold }}</td>
+                <td>{{ r.window_seconds }}</td>
+                <td><small>{{ r.notify_url or "—" }}</small></td>
+                <td>
+                    {% if r.is_active %}
+                    <span class="badge bg-success">Active</span>
+                    {% else %}
+                    <span class="badge bg-secondary">Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="post" action="/alerts/{{ r.id }}/delete" onsubmit="return confirm('Delete this rule?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-secondary mb-4">No alert rules configured.</div>
+{% endif %}
+
+<h5>Recent Events</h5>
+{% if events %}
+<div class="table-responsive">
+    <table class="table table-hover table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Time</th>
+                <th>Metric</th>
+                <th>Value</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in events %}
+            <tr>
+                <td><small>{{ item.event.triggered_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                <td>{% if item.rule %}<code>{{ item.rule.metric_name }}</code>{% else %}—{% endif %}</td>
+                <td>{{ item.event.value }}</td>
+                <td>{{ item.event.message or "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-secondary">No alert events recorded yet.</div>
+{% endif %}
+{% endblock %}

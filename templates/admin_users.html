@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin: Users — Metricsink{% endblock %}
+{% block content %}
+<h2 class="mb-4">Admin — Users</h2>
+
+<div class="table-responsive">
+    <table class="table table-hover table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>API Key</th>
+                <th>Created</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in users %}
+            <tr>
+                <td>{{ u.id }}</td>
+                <td>
+                    {{ u.username }}
+                    {% if u.id == user.id %}
+                    <span class="badge bg-secondary ms-1">you</span>
+                    {% endif %}
+                </td>
+                <td>{{ u.email }}</td>
+                <td>
+                    <span class="badge {% if u.role == 'admin' %}bg-warning text-dark{% else %}bg-light text-dark border{% endif %}">
+                        {{ u.role }}
+                    </span>
+                </td>
+                <td>
+                    {% if u.api_key %}
+                    <code class="text-muted small">{{ u.api_key[:8] }}…</code>
+                    {% else %}
+                    <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+                <td><small class="text-muted">{{ u.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<p class="text-muted">{{ users|length }} user(s) total.</p>
+{% endblock %}

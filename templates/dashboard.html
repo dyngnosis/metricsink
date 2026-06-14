@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Metricsink{% endblock %}
+{% block content %}
+<h2 class="mb-4">Dashboard</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card text-bg-primary h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 opacity-75">Total Data Points</h6>
+                <h2 class="card-title">{{ total_metrics }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-info h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 opacity-75">Distinct Metric Names</h6>
+                <h2 class="card-title">{{ distinct_names }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-success h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 opacity-75">Active Alert Rules</h6>
+                <h2 class="card-title">{{ active_rules }}</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-bg-secondary h-100">
+            <div class="card-body">
+                <h6 class="card-subtitle mb-2 opacity-75">Signed in as</h6>
+                <h5 class="card-title mt-2">{{ user.username }}</h5>
+                <span class="badge {% if user.role == 'admin' %}bg-warning text-dark{% else %}bg-light text-dark{% endif %}">{{ user.role }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h5 class="mb-3">Recent Alert Events</h5>
+{% if recent_events %}
+<div class="table-responsive">
+    <table class="table table-hover table-striped align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Time</th>
+                <th>Metric</th>
+                <th>Condition</th>
+                <th>Value</th>
+                <th>Message</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in recent_events %}
+            <tr>
+                <td><small class="text-muted">{{ item.event.triggered_at.strftime('%Y-%m-%d %H:%M:%S') }}</small></td>
+                <td>{% if item.rule %}<code>{{ item.rule.metric_name }}</code>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                <td>{% if item.rule %}{{ item.rule.condition }} {{ item.rule.threshold }}{% endif %}</td>
+                <td>{{ item.event.value }}</td>
+                <td>{{ item.event.message or "—" }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-secondary">No alert events yet.</div>
+{% endif %}
+{% endblock %}

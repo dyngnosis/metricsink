@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Settings — Metricsink{% endblock %}
+{% block content %}
+<h2 class="mb-4">Settings</h2>
+
+{% if message %}
+<div class="alert alert-success">{{ message }}</div>
+{% endif %}
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-dark text-white">Change Password</div>
+            <div class="card-body">
+                <form method="post" action="/settings/password">
+                    <div class="mb-3">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" name="current_password" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Password</label>
+                        <input type="password" name="new_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Update Password</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-dark text-white">API Key</div>
+            <div class="card-body">
+                <p class="mb-1 text-muted small">Use this key with the <code>X-API-Key</code> header to ingest metrics.</p>
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control font-monospace" value="{{ user.api_key or 'Not set' }}" readonly>
+                </div>
+                <form method="post" action="/settings/apikey" onsubmit="return confirm('Regenerate API key? The old key will stop working immediately.')">
+                    <button type="submit" class="btn btn-warning">Regenerate API Key</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mt-4">
+    <div class="card-header bg-dark text-white">Account Info</div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Username</dt>
+            <dd class="col-sm-9">{{ user.username }}</dd>
+            <dt class="col-sm-3">Email</dt>
+            <dd class="col-sm-9">{{ user.email }}</dd>
+            <dt class="col-sm-3">Role</dt>
+            <dd class="col-sm-9">
+                <span class="badge {% if user.role == 'admin' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ user.role }}</span>
+            </dd>
+            <dt class="col-sm-3">Member since</dt>
+            <dd class="col-sm-9">{{ user.created_at.strftime('%Y-%m-%d') }}</dd>
+        </dl>
+    </div>
+</div>
+{% endblock %}
