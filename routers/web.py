@@ -1,10 +1,11 @@
 import secrets
-from fastapi import APIRouter, Request, Form, Depends
+import httpx
+from fastapi import APIRouter, Request, Form, Depends, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 from database import get_db
-from models import User, Metric, AlertRule, AlertEvent
+from models import User, Metric, AlertRule, AlertEvent, Dashboard, DashboardShare
 from auth import (
     get_current_user, require_user, require_admin,
     hash_password, verify_password, create_session_cookie,
@@ -249,3 +250,68 @@ async def admin_users(request: Request, db: Session = Depends(get_db)):
     return templates.TemplateResponse(
         "admin_users.html", {"request": request, "user": user, "users": users}
     )
+
+
+@router.get("/dashboards", response_class=HTMLResponse)
+async def list_dashboards(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    dashboards = db.query(Dashboard).filter_by(user_id=user.id).all()
+    return templates.TemplateResponse(
+        "dashboards.html", {"request": request, "dashboards": dashboards, "current_user": user}
+    )
+
+
+@router.post("/dashboards/create")
+async def create_dashboard(request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    form = await request.form()
+    name = form.get("name", "").strip()
+    data_source_url = form.get("data_source_url", "").strip() or None
+
+    if data_source_url and not data_source_url.startswith(("http://", "https://")):
+        return RedirectResponse("/dashboards", status_code=303)
+
+    dashboard = Dashboard(user_id=user.id, name=name, data_source_url=data_source_url)
+    db.add(dashboard)
+    db.commit()
+    return RedirectResponse("/dashboards", status_code=303)
+
+
+@router.post("/dashboards/{dashboard_id}/share")
+async def create_share(dashboard_id: int, request: Request, db: Session = Depends(get_db)):
+    user = require_user(request, db)
+    dashboard = db.query(Dashboard).filter_by(id=dashboard_id, user_id=user.id).first()
+    if not dashboard:
+        raise HTTPException(status_code=404)
+    token = secrets.token_urlsafe(24)
+    share = DashboardShare(dashboard_id=dashboard_id, token=token)
+    db.add(share)
+    db.commit()
+    return RedirectResponse(f"/dashboards", status_code=303)
+
+
+@router.get("/shared/{token}", response_class=HTMLResponse)
+async def view_shared(token: str, request: Request, db: Session = Depends(get_db)):
+    share = db.query(DashboardShare).filter_by(token=token, is_active=True).first()
+    if not share:
+        raise HTTPException(status_code=404, detail="Share link not found or has been revoked")
+    dashboard = db.query(Dashboard).filter_by(id=share.dashboard_id).first()
+
+    panel_data = None
+    if dashboard.data_source_url:
+        url = dashboard.data_source_url
+        if not url.startswith(("http://", "https://")):
+            panel_data = {"error": "invalid data source URL"}
+        else:
+            try:
+                resp = httpx.get(url, timeout=5.0, follow_redirects=True)
+                panel_data = resp.json() if "application/json" in resp.headers.get("content-type", "") else {"raw": resp.text[:2000]}
+            except Exception:
+                panel_data = None
+
+    return templates.TemplateResponse("shared_dashboard.html", {
+        "request": request,
+        "dashboard": dashboard,
+        "panel_data": panel_data,
+        "token": token,
+    })

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Dashboards — Metricsink{% endblock %}
+{% block content %}
+<h2 class="mb-4">Dashboards</h2>
+
+<div class="card mb-4">
+    <div class="card-header bg-dark text-white">New Dashboard</div>
+    <div class="card-body">
+        <form method="post" action="/dashboards/create" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Name</label>
+                <input type="text" name="name" class="form-control" placeholder="My Dashboard" required>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Data Source URL <span class="text-muted">(optional)</span></label>
+                <input type="text" name="data_source_url" class="form-control" placeholder="https://api.example.com/metrics">
+                <div class="form-text">Live metric data will be fetched from this URL when the dashboard is shared publicly.</div>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">Create</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if dashboards %}
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>Name</th>
+                <th>Data Source</th>
+                <th>Created</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for d in dashboards %}
+            <tr>
+                <td><strong>{{ d.name }}</strong></td>
+                <td><small class="text-muted">{{ d.data_source_url or "—" }}</small></td>
+                <td><small>{{ d.created_at.strftime('%Y-%m-%d %H:%M') }}</small></td>
+                <td>
+                    <form method="post" action="/dashboards/{{ d.id }}/share" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Generate share link</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="alert alert-secondary">No dashboards yet. Create one above.</div>
+{% endif %}
+{% endblock %}
