@@ -32,6 +32,7 @@ class AlertRule(Base):
     threshold = Column(Float, nullable=False)
     window_seconds = Column(Integer, default=300)
     notify_url = Column(String, default="")
+    webhook_template = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 

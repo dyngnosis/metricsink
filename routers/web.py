@@ -1,3 +1,4 @@
+import re
 import secrets
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -13,6 +14,10 @@ from auth import (
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
+
+_TEMPLATE_BLOCK_RE = re.compile(
+    r"\{%-?\s*(?:for|if|block|macro|set|import|include|extends)\b"
+)
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -172,13 +177,40 @@ async def alerts_add(
     notify_url: str = Form(""),
     db: Session = Depends(get_db),
 ):
-    require_user(request, db)
+    user = require_user(request, db)
+    form_data = await request.form()
+    webhook_template = form_data.get("webhook_template", "").strip() or None
+    if webhook_template and _TEMPLATE_BLOCK_RE.search(webhook_template):
+        rules = db.query(AlertRule).order_by(AlertRule.created_at.desc()).all()
+        from models import AlertEvent
+        events = (
+            db.query(AlertEvent)
+            .order_by(AlertEvent.triggered_at.desc())
+            .limit(20)
+            .all()
+        )
+        events_with_rules = []
+        for ev in events:
+            rule = db.query(AlertRule).filter(AlertRule.id == ev.rule_id).first()
+            events_with_rules.append({"event": ev, "rule": rule})
+        return templates.TemplateResponse(
+            "alerts.html",
+            {
+                "request": request,
+                "user": user,
+                "rules": rules,
+                "events": events_with_rules,
+                "template_error": "Template may not contain block-level tags",
+            },
+            status_code=400,
+        )
     rule = AlertRule(
         metric_name=metric_name,
         condition=condition,
         threshold=threshold,
         window_seconds=window_seconds,
         notify_url=notify_url,
+        webhook_template=webhook_template,
         is_active=True,
     )
     db.add(rule)

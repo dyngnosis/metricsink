@@ -6,6 +6,9 @@
 <div class="card mb-4">
     <div class="card-header bg-dark text-white">Add Alert Rule</div>
     <div class="card-body">
+        {% if template_error %}
+        <div class="alert alert-danger">{{ template_error }}</div>
+        {% endif %}
         <form method="post" action="/alerts/add" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Metric Name</label>
@@ -31,7 +34,13 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Notify URL (optional)</label>
-                <input type="url" name="notify_url" class="form-control" placeholder="https://...">
+                <input type="url" name="notify_url" id="notify_url" class="form-control" placeholder="https://...">
+            </div>
+            <div class="col-12" id="webhook-template-row" style="display:none;">
+                <label class="form-label">Custom payload template (optional)</label>
+                <textarea name="webhook_template" id="webhook_template" class="form-control font-monospace" rows="6"
+                    placeholder='{"event": "{{ metric_name }}", "val": {{ value }}, "limit": {{ threshold }}, "at": "{{ triggered_at }}"}'></textarea>
+                <div class="form-text">Use &#123;&#123; variable &#125;&#125; syntax. Available: event, rule_id, metric_name, value, threshold, triggered_at</div>
             </div>
             <div class="col-12">
                 <button type="submit" class="btn btn-primary">Add Rule</button>
@@ -39,6 +48,18 @@
         </form>
     </div>
 </div>
+
+<script>
+(function () {
+    var urlInput = document.getElementById('notify_url');
+    var tplRow = document.getElementById('webhook-template-row');
+    function toggle() {
+        tplRow.style.display = urlInput.value.trim() ? '' : 'none';
+    }
+    urlInput.addEventListener('input', toggle);
+    toggle();
+})();
+</script>
 
 {% if rules %}
 <h5>Rules</h5>
